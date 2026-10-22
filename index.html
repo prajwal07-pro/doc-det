@@ -1354,14 +1354,28 @@
     </div>
 
     <div id="letterModal" class="modal">
-        <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-content" style="max-width: 600px;">
             <div class="modal-header">
                 <h4 class="modal-title">Draft Reference Letter</h4>
                 <button class="btn btn-red btn-sm" onclick="closeModal('letterModal')">X</button>
             </div>
             <div class="modal-body">
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label>Patient Name</label>
+                        <input type="text" id="letterPatientName" placeholder="Patient name">
+                    </div>
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="text" id="letterPatientAge" placeholder="Age">
+                    </div>
+                    <div class="form-group">
+                        <label>Gender / Sex</label>
+                        <input type="text" id="letterPatientSex" placeholder="Male / Female / Other">
+                    </div>
+                </div>
                 <div class="form-group">
-                    <label>To: (Doctor/Hospital Name)</label>
+                    <label>To: (Doctor / Hospital Name)</label>
                     <input type="text" id="letterDocName" placeholder="e.g. Dr. Rajesh Kumar">
                 </div>
                 <div class="form-group">
@@ -1376,7 +1390,7 @@
                     <label>Body / Remarks (Optional)</label>
                     <textarea id="letterBody" rows="3" class="auto-expand" placeholder="e.g. Kindly evaluate and manage..."></textarea>
                 </div>
-                <button class="btn btn-primary" style="width:100%" onclick="printLetter()">🖨️ Generate & Print Letter</button>
+                <button class="btn btn-primary" style="width:100%" onclick="printLetter()">🖨️ Generate &amp; Print Letter</button>
             </div>
         </div>
     </div>
@@ -1725,6 +1739,7 @@
                         <div class="clinic-name">NEURO SPECIALITIES CENTRE</div>
                     </div>
                     <div class="nav-pills">
+                        <button id="btn-hard-refresh" class="nav-btn" type="button" onclick="hardRefreshWebsite()" title="Hard refresh website and clear cached app files" aria-label="Hard refresh website" style="padding:7px 10px; font-size:1.2em; line-height:1; border:1px solid #cbd5e1; color:var(--primary);" >↻</button>
                         <button id="btn-reception" class="nav-btn active" onclick="switchPage('reception')">Reception
                             Desk</button>
                         <button id="btn-doctor" class="nav-btn" onclick="switchPage('doctor')">Doctor Chamber</button>
@@ -2728,30 +2743,52 @@
                 showToast("Please select a patient first", "error");
                 return;
             }
-            // Auto-fill subject with provisional diagnosis if available
+            // Prefill patient details from the selected record; each field remains editable.
+            document.getElementById('letterPatientName').value = currentPatient.name || '';
+            document.getElementById('letterPatientAge').value = currentPatient.age ?? '';
+            document.getElementById('letterPatientSex').value = currentPatient.sex || '';
+
             const provDiag = document.getElementById('provDiagnosis').value.trim() || currentPatient.diagnosis || '';
             document.getElementById('letterSubject').value = provDiag;
             document.getElementById('letterDocName').value = '';
             document.getElementById('letterAddress').value = '';
             document.getElementById('letterBody').value = 'Kindly evaluate and manage the above mentioned patient.';
-            
             document.getElementById('letterModal').style.display = 'flex';
         };
 
         window.printLetter = () => {
+            if (!currentPatient) {
+                showToast("Please select a patient first", "error");
+                return;
+            }
+            const patientName = document.getElementById('letterPatientName').value.trim();
+            const patientAge = document.getElementById('letterPatientAge').value.trim();
+            const patientSex = document.getElementById('letterPatientSex').value.trim();
             const docName = document.getElementById('letterDocName').value.trim();
             const address = document.getElementById('letterAddress').value.trim();
             const subject = document.getElementById('letterSubject').value.trim();
             const body = document.getElementById('letterBody').value.trim();
 
-            if (!docName || !subject) {
-                showToast("Doctor Name and Subject are required", "error");
+            if (!patientName || !docName || !subject) {
+                showToast("Patient Name, Doctor/Hospital Name, and Subject are required", "error");
                 return;
             }
 
-            const printContainer = document.getElementById('printLetterContainer');
-            const displayReg = currentPatient.regNo === 'OLD' ? 'OLD' : '#' + currentPatient.regNo;
+            // Escape typed text before inserting it into the generated print HTML.
+            const escapeLetterHtml = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[char]));
+            const safePatientName = escapeLetterHtml(patientName);
+            const safePatientAge = escapeLetterHtml(patientAge || '—');
+            const safePatientSex = escapeLetterHtml(patientSex || '—');
+            const safeDocName = escapeLetterHtml(docName);
+            const safeAddress = escapeLetterHtml(address);
+            const safeSubject = escapeLetterHtml(subject);
+            const safeBody = escapeLetterHtml(body);
+            const displayReg = currentPatient.regNo === 'OLD' ? 'OLD' : '#' + (currentPatient.regNo ?? '');
+            const safeReg = escapeLetterHtml(displayReg);
             const dateStr = new Date().toLocaleDateString('en-GB');
+            const printContainer = document.getElementById('printLetterContainer');
 
             let html = `
             <div class="print-header">
@@ -2771,21 +2808,24 @@
 
             <div style="margin-top: 30px; font-size: 16px; line-height: 1.5; color: #000;">
                 <div style="text-align: right; font-weight: bold; margin-bottom: 30px;">Date: ${dateStr}</div>
-                
+
                 <div style="font-weight: bold;">To,</div>
-                <div style="font-weight: bold; font-size: 18px;">${docName}</div>
-                <div style="white-space: pre-wrap;">${address}</div>
-                
-                <div style="margin-top: 40px; margin-bottom: 20px; text-align: center;">
-                    <span style="font-weight: bold; font-size: 18px; text-decoration: underline;">Subject: ${subject}</span>
+                <div style="font-weight: bold; font-size: 18px;">${safeDocName}</div>
+                <div style="white-space: pre-wrap;">${safeAddress}</div>
+
+                <div style="margin-top: 35px; margin-bottom: 20px; text-align: center;">
+                    <span style="font-weight: bold; font-size: 18px; text-decoration: underline;">Subject: ${safeSubject}</span>
                 </div>
-                
+
                 <div style="margin-bottom: 30px; padding: 10px; border: 1px solid #000;">
-                    <strong>Reference:</strong> Patient <strong>${currentPatient.name}</strong>, Age/Sex: ${currentPatient.age}Y / ${currentPatient.sex}, Reg No: ${displayReg}
+                    <strong>Patient Details:</strong><br>
+                    <strong>Name:</strong> ${safePatientName}<br>
+                    <strong>Age:</strong> ${safePatientAge} &nbsp;&nbsp; <strong>Sex:</strong> ${safePatientSex}<br>
+                    <strong>Registration No:</strong> ${safeReg}
                 </div>
-                
-                <div style="white-space: pre-wrap; min-height: 200px;">Respected Doctor,\n\n${body}</div>
-                
+
+                <div style="white-space: pre-wrap; min-height: 200px;">Respected Doctor,\n\n${safeBody}</div>
+
                 <div style="margin-top: 60px; display: flex; justify-content: flex-end;">
                     <div style="text-align: right;">
                         <div>Thanking You,</div>
@@ -2797,15 +2837,12 @@
             </div>`;
 
             printContainer.innerHTML = html;
-
-            // Swap visibility so ONLY the letter prints
             document.getElementById('printDocument').style.display = 'none';
             document.getElementById('printAnalyticsContainer').style.display = 'none';
             printContainer.style.display = 'block';
 
             window.print();
 
-            // Revert back to normal prescription mode after printing
             document.getElementById('printDocument').style.display = 'flex';
             printContainer.style.display = 'none';
             closeModal('letterModal');
@@ -3364,7 +3401,9 @@
                     ['m', 'a', 'n'].forEach(slot => {
                         const val = d[slot];
                         if (val !== undefined) {
-                            if (d.type === 'SPRAY' || d.type === 'OINTMENT') {
+                            if (d.type === 'SYP') {
+                                restoreSyrupDose(rid, slot, val);
+                            } else if (d.type === 'SPRAY' || d.type === 'OINTMENT') {
                                 const tickEl = document.getElementById(`tick-${slot}-${rid}`);
                                 if (tickEl) tickEl.checked = (val === 1);
                             } else {
@@ -3647,6 +3686,44 @@
             if (btnToggleHistory) btnToggleHistory.onclick = toggleHistory;
         }
         let isDoctorUnlocked = false;
+
+        window.hardRefreshWebsite = async () => {
+            if (!navigator.onLine) {
+                showToast('You are offline. Cached files were left untouched so offline work is not interrupted.', 'error');
+                return;
+            }
+            const confirmed = window.confirm('Hard refresh this website and clear cached app files? Your saved patient data and settings will not be deleted.');
+            if (!confirmed) return;
+            const button = document.getElementById('btn-hard-refresh');
+            if (button) { button.disabled = true; button.style.opacity = '0.6'; }
+            try {
+                // JavaScript cannot invoke the browser's native Ctrl+Shift+R command. Clearing
+                // Cache Storage/service-worker control and a cache-busted navigation provides
+                // the safest practical application-level hard refresh without deleting user data.
+                if ('caches' in window) {
+                    const cacheKeys = await caches.keys();
+                    await Promise.all(cacheKeys.map(key => caches.delete(key)));
+                }
+                if ('serviceWorker' in navigator) {
+                    const registrations = await navigator.serviceWorker.getRegistrations();
+                    const appWorkerPath = new URL('sw.js', window.location.href).pathname;
+                    const appRegistrations = registrations.filter(registration =>
+                        [registration.active, registration.installing, registration.waiting]
+                            .filter(Boolean)
+                            .some(worker => {
+                                const workerUrl = new URL(worker.scriptURL);
+                                return workerUrl.origin === window.location.origin && workerUrl.pathname === appWorkerPath;
+                            })
+                    );
+                    await Promise.all(appRegistrations.map(registration => registration.unregister()));
+                }
+            } catch (err) {
+                console.warn('Some app caches could not be cleared; reloading anyway.', err);
+            }
+            const url = new URL(window.location.href);
+            url.searchParams.set('_hardRefresh', String(Date.now()));
+            window.location.replace(url.toString());
+        };
 
         window.switchPage = function (page) {
             try {
@@ -4012,6 +4089,62 @@
             }
         }
 
+        window.toggleSyrupCustom = (rid, slot) => {
+            const box = document.getElementById(`syp-custom-box-${slot}-${rid}`);
+            if (!box) return;
+            const willShow = box.style.display === 'none' || !box.style.display;
+            box.style.display = willShow ? 'flex' : 'none';
+            if (willShow) document.getElementById(`syp-custom-input-${slot}-${rid}`)?.focus();
+        };
+
+        window.applySyrupCustom = (rid, slot) => {
+            const input = document.getElementById(`syp-custom-input-${slot}-${rid}`);
+            const amount = Number(input?.value);
+            if (!Number.isInteger(amount) || amount < 1 || amount > 10) {
+                showToast("Enter a whole-number syrup dose from 1 to 10 ml", "error");
+                input?.focus();
+                return;
+            }
+            const choice = document.getElementById(`syp-custom-choice-${slot}-${rid}`);
+            if (!choice) return;
+            choice.value = `${amount} ml`;
+            document.getElementById(`syp-custom-text-${slot}-${rid}`).textContent = choice.value;
+            choice.parentElement.style.display = 'flex';
+            choice.checked = true;
+            handleSypChk(rid, slot, choice);
+            const box = document.getElementById(`syp-custom-box-${slot}-${rid}`);
+            if (box) box.style.display = 'none';
+        };
+
+        function restoreSyrupDose(rid, slot, value) {
+            const valueText = String(value ?? '0');
+            const choices = Array.from(document.querySelectorAll(`input[name="syp-${slot}-${rid}"]`));
+            choices.forEach(choice => { choice.checked = false; });
+            const customLabel = document.getElementById(`syp-custom-label-${slot}-${rid}`);
+            const customChoice = document.getElementById(`syp-custom-choice-${slot}-${rid}`);
+            if (valueText === '0' || valueText === '' || value == null) {
+                if (customLabel) customLabel.style.display = 'none';
+                return;
+            }
+
+            let choice = choices.find(item => item.value === valueText);
+            if (!choice && /^\d+(?:\.\d+)?\s*ml$/i.test(valueText) && customChoice) {
+                choice = customChoice;
+                choice.value = valueText;
+            }
+            if (choice) {
+                choice.checked = true;
+                if (choice.classList.contains('syp-custom-choice')) {
+                    const match = valueText.match(/^(\d+(?:\.\d+)?)\s*ml$/i);
+                    if (match) document.getElementById(`syp-custom-input-${slot}-${rid}`).value = match[1];
+                    document.getElementById(`syp-custom-text-${slot}-${rid}`).textContent = valueText;
+                    if (customLabel) customLabel.style.display = 'flex';
+                } else if (customLabel) {
+                    customLabel.style.display = 'none';
+                }
+            }
+        }
+
         const getDrugValue = (rid, slot, type) => {
             if (type === 'SYP') {
                 const cb = document.querySelector(`input[name="syp-${slot}-${rid}"]:checked`);
@@ -4076,7 +4209,7 @@
                     d5: document.getElementById(`d-5-${rid}`)?.checked || false,
                     d10: document.getElementById(`d-10-${rid}`)?.checked || false,
                     d15: document.getElementById(`d-15-${rid}`)?.checked || false,
-                    d20: document.getElementById(`d-30-${rid}`)?.checked || false
+                    d20: document.getElementById(`d-20-${rid}`)?.checked || false
                 });
             }
 
@@ -4225,11 +4358,7 @@
                             const val = d[slot];
                             if (val !== undefined) {
                                 if (d.type === 'SYP') {
-                                    document.querySelectorAll(`input[name="syp-${slot}-${rid}"]`).forEach(c => c.checked = false);
-                                    if (val !== '0') {
-                                        const cb = document.querySelector(`input[name="syp-${slot}-${rid}"][value="${val}"]`);
-                                        if (cb) cb.checked = true;
-                                    }
+                                    restoreSyrupDose(rid, slot, val);
                                 } else if (d.type === 'SPRAY' || d.type === 'OINTMENT') {
                                     const tickEl = document.getElementById(`tick-${slot}-${rid}`);
                                     if (tickEl) tickEl.checked = (val === 1);
@@ -4252,7 +4381,7 @@
                         if (d.d5) document.getElementById(`d-5-${rid}`).checked = true;
                         if (d.d10) document.getElementById(`d-10-${rid}`).checked = true;
                         if (d.d15) document.getElementById(`d-15-${rid}`).checked = true;
-                        if (d.d20) document.getElementById(`d-30-${rid}`).checked = true;
+                        if (d.d20) document.getElementById(`d-20-${rid}`).checked = true;
 
                         if (d.type === 'SPRAY' || d.type === 'OINTMENT') {
                             const fixedCb = document.querySelector(`input[name="fixed-t-${rid}"][value="${d.t}"]`);
@@ -4508,6 +4637,14 @@
                 document.querySelectorAll(`input[name="syp-m-${rid}"]`).forEach(c => c.checked = false);
                 document.querySelectorAll(`input[name="syp-a-${rid}"]`).forEach(c => c.checked = false);
                 document.querySelectorAll(`input[name="syp-n-${rid}"]`).forEach(c => c.checked = false);
+                ['m', 'a', 'n'].forEach(slot => {
+                    const customChoice = document.getElementById(`syp-custom-choice-${slot}-${rid}`);
+                    const customLabel = document.getElementById(`syp-custom-label-${slot}-${rid}`);
+                    const customBox = document.getElementById(`syp-custom-box-${slot}-${rid}`);
+                    if (customChoice) { customChoice.checked = false; customChoice.value = ''; }
+                    if (customLabel) customLabel.style.display = 'none';
+                    if (customBox) customBox.style.display = 'none';
+                });
 
                 const mDef = document.querySelector(`input[name="syp-m-${rid}"][value="2.5 ml"]`);
                 if (mDef) mDef.checked = true;
@@ -4532,6 +4669,13 @@
             document.querySelectorAll(`input[name="syp-${slot}-${rid}"]`).forEach(cb => {
                 if (cb !== elem) cb.checked = false;
             });
+            if (!elem.classList.contains('syp-custom-choice')) {
+                const customChoice = document.getElementById(`syp-custom-choice-${slot}-${rid}`);
+                if (customChoice) {
+                    customChoice.checked = false;
+                    customChoice.parentElement.style.display = 'none';
+                }
+            }
             calculateTotal(rid);
         };
 
@@ -4613,6 +4757,12 @@
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-m-${rowCount}" value="2 ml" onclick="handleSypChk(${rowCount}, 'm', this)"> 2 ml</label>
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-m-${rowCount}" value="2.5 ml" onclick="handleSypChk(${rowCount}, 'm', this)"> 2.5 ml</label>
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-m-${rowCount}" value="5 ml" onclick="handleSypChk(${rowCount}, 'm', this)"> 5 ml</label>
+                        <button type="button" class="btn btn-secondary" style="font-size:0.75em; padding:4px 7px; width:100%;" onclick="toggleSyrupCustom(${rowCount}, 'm')">+ Custom ml</button>
+                        <div id="syp-custom-box-m-${rowCount}" style="display:none; flex-direction:row; gap:4px; align-items:center; width:100%;">
+                            <input type="number" id="syp-custom-input-m-${rowCount}" min="1" max="10" step="1" inputmode="numeric" aria-label="Custom M syrup dose in ml" placeholder="1–10 ml" style="min-width:0; padding:5px;">
+                            <button type="button" class="btn btn-primary" style="font-size:0.75em; padding:5px 7px; white-space:nowrap;" onclick="applySyrupCustom(${rowCount}, 'm')">Use</button>
+                        </div>
+                        <label class="dur-check-label syp-btn" id="syp-custom-label-m-${rowCount}" style="display:none;"><input type="checkbox" class="syp-custom-choice" id="syp-custom-choice-m-${rowCount}" name="syp-m-${rowCount}" value="" onclick="handleSypChk(${rowCount}, 'm', this)"> <span id="syp-custom-text-m-${rowCount}"></span></label>
                     </div>
                     <div id="dose-tick-m-${rowCount}" style="display:none; justify-content:center; align-items:center; height:40px; padding-top:5px;">
                         <input type="checkbox" id="tick-m-${rowCount}" onchange="calculateTotal(${rowCount})" style="transform: scale(1.5);">
@@ -4628,6 +4778,12 @@
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-a-${rowCount}" value="2 ml" onclick="handleSypChk(${rowCount}, 'a', this)"> 2 ml</label>
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-a-${rowCount}" value="2.5 ml" onclick="handleSypChk(${rowCount}, 'a', this)"> 2.5 ml</label>
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-a-${rowCount}" value="5 ml" onclick="handleSypChk(${rowCount}, 'a', this)"> 5 ml</label>
+                        <button type="button" class="btn btn-secondary" style="font-size:0.75em; padding:4px 7px; width:100%;" onclick="toggleSyrupCustom(${rowCount}, 'a')">+ Custom ml</button>
+                        <div id="syp-custom-box-a-${rowCount}" style="display:none; flex-direction:row; gap:4px; align-items:center; width:100%;">
+                            <input type="number" id="syp-custom-input-a-${rowCount}" min="1" max="10" step="1" inputmode="numeric" aria-label="Custom A syrup dose in ml" placeholder="1–10 ml" style="min-width:0; padding:5px;">
+                            <button type="button" class="btn btn-primary" style="font-size:0.75em; padding:5px 7px; white-space:nowrap;" onclick="applySyrupCustom(${rowCount}, 'a')">Use</button>
+                        </div>
+                        <label class="dur-check-label syp-btn" id="syp-custom-label-a-${rowCount}" style="display:none;"><input type="checkbox" class="syp-custom-choice" id="syp-custom-choice-a-${rowCount}" name="syp-a-${rowCount}" value="" onclick="handleSypChk(${rowCount}, 'a', this)"> <span id="syp-custom-text-a-${rowCount}"></span></label>
                     </div>
                     <div id="dose-tick-a-${rowCount}" style="display:none; justify-content:center; align-items:center; height:40px; padding-top:5px;">
                         <input type="checkbox" id="tick-a-${rowCount}" onchange="calculateTotal(${rowCount})" style="transform: scale(1.5);">
@@ -4643,6 +4799,12 @@
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-n-${rowCount}" value="2 ml" onclick="handleSypChk(${rowCount}, 'n', this)"> 2 ml</label>
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-n-${rowCount}" value="2.5 ml" onclick="handleSypChk(${rowCount}, 'n', this)"> 2.5 ml</label>
                         <label class="dur-check-label syp-btn"><input type="checkbox" name="syp-n-${rowCount}" value="5 ml" onclick="handleSypChk(${rowCount}, 'n', this)"> 5 ml</label>
+                        <button type="button" class="btn btn-secondary" style="font-size:0.75em; padding:4px 7px; width:100%;" onclick="toggleSyrupCustom(${rowCount}, 'n')">+ Custom ml</button>
+                        <div id="syp-custom-box-n-${rowCount}" style="display:none; flex-direction:row; gap:4px; align-items:center; width:100%;">
+                            <input type="number" id="syp-custom-input-n-${rowCount}" min="1" max="10" step="1" inputmode="numeric" aria-label="Custom N syrup dose in ml" placeholder="1–10 ml" style="min-width:0; padding:5px;">
+                            <button type="button" class="btn btn-primary" style="font-size:0.75em; padding:5px 7px; white-space:nowrap;" onclick="applySyrupCustom(${rowCount}, 'n')">Use</button>
+                        </div>
+                        <label class="dur-check-label syp-btn" id="syp-custom-label-n-${rowCount}" style="display:none;"><input type="checkbox" class="syp-custom-choice" id="syp-custom-choice-n-${rowCount}" name="syp-n-${rowCount}" value="" onclick="handleSypChk(${rowCount}, 'n', this)"> <span id="syp-custom-text-n-${rowCount}"></span></label>
                     </div>
                     <div id="dose-tick-n-${rowCount}" style="display:none; justify-content:center; align-items:center; height:40px; padding-top:5px;">
                         <input type="checkbox" id="tick-n-${rowCount}" onchange="calculateTotal(${rowCount})" style="transform: scale(1.5);">
