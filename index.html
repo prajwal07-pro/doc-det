@@ -1740,6 +1740,7 @@
                     </div>
                     <div class="nav-pills">
                         <button id="btn-hard-refresh" class="nav-btn" type="button" onclick="hardRefreshWebsite()" title="Hard refresh website and clear cached app files" aria-label="Hard refresh website" style="padding:7px 10px; font-size:1.2em; line-height:1; border:1px solid #cbd5e1; color:var(--primary);" >↻</button>
+                        <button id="btn-shuffle-speech-keys" class="nav-btn" type="button" onclick="shuffleSpeechApiKeys()" title="Shuffle speech-to-text API key sequence" aria-label="Shuffle speech-to-text API key sequence" style="padding:7px 10px; font-size:1.05em; line-height:1; border:1px solid #cbd5e1; color:var(--primary);" >🔀</button>
                         <button id="btn-reception" class="nav-btn active" onclick="switchPage('reception')">Reception
                             Desk</button>
                         <button id="btn-doctor" class="nav-btn" onclick="switchPage('doctor')">Doctor Chamber</button>
@@ -2290,11 +2291,12 @@
             medName: 'compulsory', medStr: 'optional', medM: 'optional', medA: 'optional', medN: 'optional', medDur: 'compulsory',
             showName: 'visible', showRegNo: 'visible', showAgeSex: 'visible', showDate: 'visible',
             clearFormPos: 'both', clearQueuePos: 'both',
-            doctorLockEnabled: 'false', doctorPassword: '', showQueueCheckboxes: 'false'
+            doctorLockEnabled: 'false', doctorPassword: '', showQueueCheckboxes: 'true'
         };
 
         let allPatients = [], waitingQueue = [], cloudMedicines = [], clinicalTemplates = [], diagTemplates = [];
         let groqApiKeys = [];
+        let systemApiKeyObjects = null;
         let dbListeners = []; // Array to hold active database listeners
         let currentPatient = null, rowCount = 0, customExamCount = 0;
         
@@ -2986,7 +2988,15 @@
             dbListeners.push(onSnapshot(doc(db, "system", "apikeys"), (d) => {
                 if (d.exists()) {
                     const data = d.data();
-                    groqApiKeys = [data.groq1, data.groq2, data.groq3].filter(k => k);
+                    if (Array.isArray(data.keys) && data.keys.length > 0) {
+                        systemApiKeyObjects = data.keys;
+                        groqApiKeys = data.keys
+                            .filter(k => k && k.isActive !== false && k.apiKey)
+                            .map(k => String(k.apiKey).trim());
+                    } else {
+                        systemApiKeyObjects = null;
+                        groqApiKeys = [data.groq1, data.groq2, data.groq3].filter(k => k);
+                    }
                 }
             }));
 
@@ -3725,6 +3735,86 @@
             window.location.replace(url.toString());
         };
 
+        let isShufflingSpeechKeys = false;
+        window.shuffleSpeechApiKeys = async () => {
+            if (isShufflingSpeechKeys) return;
+            if (!navigator.onLine) {
+                showToast('You are offline. Cannot shuffle speech API keys while offline.', 'error');
+                return;
+            }
+            if (activeInputId || isProcessing) {
+                showToast('Stop the active audio recording before shuffling speech API keys.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-shuffle-speech-keys');
+            isShufflingSpeechKeys = true;
+            if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+
+            try {
+                if (Array.isArray(systemApiKeyObjects) && systemApiKeyObjects.length > 0) {
+                    const active = systemApiKeyObjects.filter(k => k && k.isActive !== false && k.apiKey);
+                    const inactive = systemApiKeyObjects.filter(k => !k || k.isActive === false || !k.apiKey);
+                    if (active.length === 0) {
+                        showToast('No active speech API keys configured.', 'error');
+                        return;
+                    }
+                    const shuffled = [...active];
+                    const prevFirst = shuffled[0]?.apiKey;
+                    for (let i = shuffled.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                    }
+                    if (shuffled.length >= 2 && shuffled[0]?.apiKey === prevFirst) {
+                        const swapIdx = 1 + Math.floor(Math.random() * (shuffled.length - 1));
+                        [shuffled[0], shuffled[swapIdx]] = [shuffled[swapIdx], shuffled[0]];
+                    }
+                    const reordered = [...shuffled, ...inactive];
+                    await setDoc(doc(db, "system", "apikeys"), {
+                        keys: reordered,
+                        groq1: shuffled[0]?.apiKey || '',
+                        groq2: shuffled[1]?.apiKey || '',
+                        groq3: shuffled[2]?.apiKey || '',
+                        activeCount: shuffled.length,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                    showToast(shuffled.length === 1 ? 'Only 1 active speech API key is configured; sequence reloaded.' : 'Speech API keys shuffled successfully.', 'success');
+                } else {
+                    if (groqApiKeys.length === 0) {
+                        showToast('No active speech API keys configured.', 'error');
+                        return;
+                    }
+                    if (groqApiKeys.length === 1) {
+                        showToast('Only 1 active speech API key is configured.', 'success');
+                        return;
+                    }
+                    const shuffled = [...groqApiKeys];
+                    const prevFirst = shuffled[0];
+                    for (let i = shuffled.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                    }
+                    if (shuffled.length >= 2 && shuffled[0] === prevFirst) {
+                        const swapIdx = 1 + Math.floor(Math.random() * (shuffled.length - 1));
+                        [shuffled[0], shuffled[swapIdx]] = [shuffled[swapIdx], shuffled[0]];
+                    }
+                    await setDoc(doc(db, "system", "apikeys"), {
+                        groq1: shuffled[0] || '',
+                        groq2: shuffled[1] || '',
+                        groq3: shuffled[2] || '',
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                    showToast('Speech API keys shuffled successfully.', 'success');
+                }
+            } catch (err) {
+                console.error('Failed to shuffle speech API keys:', err);
+                showToast('Failed to shuffle speech API keys.', 'error');
+            } finally {
+                isShufflingSpeechKeys = false;
+                if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+            }
+        };
+
         window.switchPage = function (page) {
             try {
                 const settings = JSON.parse(localStorage.getItem('neuroSettings')) || defaultSettings;
@@ -4021,6 +4111,10 @@
         window.removeSelectedFromQueue = async function () {
             const selected = Array.from(document.querySelectorAll('.queue-chk:checked')).map(c => c.value);
             if (selected.length === 0) return;
+
+            if (!confirm(`Clear ${selected.length} selected patient${selected.length === 1 ? '' : 's'} from the Waiting Queue? Patient records and clinical history will not be deleted.`)) {
+                return;
+            }
 
             document.getElementById('loadingOverlay').style.display = 'flex';
             for (let id of selected) {
