@@ -1318,8 +1318,6 @@
                         <thead
                             style="position: sticky; top: 0; background: #e5e7eb; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
                             <tr>
-                                <th style="padding: 12px; text-align: left; border-bottom: 2px solid #d1d5db;">Reg No
-                                </th>
                                 <th style="padding: 12px; text-align: left; border-bottom: 2px solid #d1d5db;">Patient
                                     Name</th>
                                 <th style="padding: 12px; text-align: center; border-bottom: 2px solid #d1d5db;">Age /
@@ -1403,8 +1401,6 @@
             </div>
             <div class="modal-body">
                 <input type="hidden" id="editPatId">
-                <div class="form-group"><label>Registration No. (Type a number or 'OLD')</label><input type="text"
-                        id="editPatRegNo" style="border-color: var(--primary);"></div>
                 <div class="form-group"><label>Patient Name</label><input type="text" id="editPatName"></div>
                 <div class="grid-2">
                     <div class="form-group"><label>Age</label><input type="number" id="editPatAge"></div>
@@ -1536,10 +1532,6 @@
                             <option value="visible">Visible</option>
                             <option value="hidden">Hidden</option>
                         </select></div>
-                    <div class="form-group"><label>Reg No</label><select id="set-showRegNo">
-                            <option value="visible">Visible</option>
-                            <option value="hidden">Hidden</option>
-                        </select></div>
                     <div class="form-group"><label>Age/Sex</label><select id="set-showAgeSex">
                             <option value="visible">Visible</option>
                             <option value="hidden">Hidden</option>
@@ -1657,14 +1649,9 @@
                         </select></div>
                 </div>
 
-                <h5 style="margin-top:20px; border-bottom:1px solid #eee; padding-bottom:5px;">Database Maintenance</h5>
+                <h5 style="margin-top:20px; border-bottom:1px solid #eee; padding-bottom:5px;">Data Backup</h5>
                 <div
                     style="background:#f9fafb; padding:15px; border-radius:8px; border:1px solid #e5e7eb; margin-bottom:20px;">
-                    <p style="margin-top:0; margin-bottom:15px; font-size:13px; color:#4b5563;">Use these tools to
-                        safely and automatically fix numbering sequence issues.</p>
-                    <div class="grid-3" style="margin-bottom: 10px;">
-    <button class="btn btn-red" onclick="forceResetThisWeek()">⚠️ Force Weekly Reset to #1</button>
-</div>
                     <button class="btn btn-green" style="width:100%; margin-top:10px;"
                         onclick="downloadFullSystemBackup()">📦 Download Full Master Backup</button>
                 </div>
@@ -1825,7 +1812,7 @@
                         <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                             <div class="mic-wrapper" style="flex: 1;">
                                 <input type="text" id="reviewSearch"
-                                    placeholder="🔍 Search Name, Reg No, Age, or Gender..."
+                                    placeholder="🔍 Search Name, Age, or Gender..."
                                     oninput="renderReviewSearch()">
                                 <button id="mic-reviewSearch" type="button" class="mic-btn"
                                     onmousedown="handleManualMicClick(event, 'reviewSearch')"><svg viewBox="0 0 24 24">
@@ -2204,7 +2191,6 @@
 
             <div class="print-meta-grid">
                 <div id="printNameAll"></div>
-                <div id="printRegAll"></div>
                 <div id="printAgeSexAll"></div>
                 <div id="printDateAll"></div>
             </div>
@@ -2247,7 +2233,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
-        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc, arrayUnion, serverTimestamp, getDocs, getDoc, deleteDoc, runTransaction, writeBatch, deleteField, setDoc } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc, arrayUnion, serverTimestamp, getDocs, getDoc, deleteDoc, deleteField, setDoc } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCzdJCRug5FvjQbr3NF5WDDvyJbADT78jQ",
@@ -2289,7 +2275,7 @@
             bp: 'optional', pulse: 'optional', hb: 'optional', rbs: 'optional', creatinine: 'optional',
             ecg: 'optional', eeg: 'optional', ncv: 'optional', doppler: 'optional', ctmri: 'optional', oldreports: 'optional',
             medName: 'compulsory', medStr: 'optional', medM: 'optional', medA: 'optional', medN: 'optional', medDur: 'compulsory',
-            showName: 'visible', showRegNo: 'visible', showAgeSex: 'visible', showDate: 'visible',
+            showName: 'visible', showAgeSex: 'visible', showDate: 'visible',
             clearFormPos: 'both', clearQueuePos: 'both',
             doctorLockEnabled: 'false', doctorPassword: '', showQueueCheckboxes: 'true'
         };
@@ -2384,7 +2370,7 @@
         window.openSettingsModal = () => {
             const settings = JSON.parse(localStorage.getItem('neuroSettings')) || defaultSettings;
             document.getElementById('setPageSize').value = settings.pageSize || 'A4';
-            ['bp', 'pulse', 'hb', 'rbs', 'creatinine', 'ecg', 'eeg', 'ncv', 'doppler', 'ctmri', 'oldreports', 'medName', 'medStr', 'medM', 'medA', 'medN', 'medDur', 'showName', 'showRegNo', 'showAgeSex', 'showDate'].forEach(f => {
+            ['bp', 'pulse', 'hb', 'rbs', 'creatinine', 'ecg', 'eeg', 'ncv', 'doppler', 'ctmri', 'oldreports', 'medName', 'medStr', 'medM', 'medA', 'medN', 'medDur', 'showName', 'showAgeSex', 'showDate'].forEach(f => {
                 const el = document.getElementById(`set-${f}`);
                 if (el) el.value = settings[f] || defaultSettings[f] || '';
             });
@@ -2425,7 +2411,6 @@
                 medN: document.getElementById('set-medN').value,
                 medDur: document.getElementById('set-medDur').value,
                 showName: document.getElementById('set-showName').value,
-                showRegNo: document.getElementById('set-showRegNo').value,
                 showAgeSex: document.getElementById('set-showAgeSex').value,
                 showDate: document.getElementById('set-showDate').value
             };
@@ -2491,42 +2476,6 @@
 
         
 
-        window.forceResetThisWeek = async () => {
-            if (!confirm("This will take all patients registered THIS WEEK and re-number them starting from #1. Proceed?")) return;
-            document.getElementById('loadingOverlay').style.display = 'flex';
-            
-            try {
-                const currentWeek = getCurrentWeekStr();
-                let thisWeekPatients = allPatients.filter(p => p.regNo !== 'OLD' && !isNaN(p.regNo) && getPatientWeekStr(p) === currentWeek);
-                
-                // Sort by the exact time they were registered so the first patient today gets #1
-                thisWeekPatients.sort((a,b) => {
-                    const tA = a.timestamp && typeof a.timestamp.toMillis === 'function' ? a.timestamp.toMillis() : 0;
-                    const tB = b.timestamp && typeof b.timestamp.toMillis === 'function' ? b.timestamp.toMillis() : 0;
-                    return tA - tB;
-                });
-
-                const batch = writeBatch(db);
-                let counter = 1;
-                
-                // Re-number them 1, 2, 3...
-                for(let p of thisWeekPatients) {
-                    batch.update(doc(db, "patients", p.id), { regNo: counter });
-                    counter++;
-                }
-                
-                // Update the master database counter to match
-                batch.set(doc(db, "counters", "patients"), { current: counter - 1, reset_week: currentWeek }, { merge: true });
-                
-                await batch.commit();
-                showToast("Week successfully reset to #1!", "success");
-            } catch (e) {
-                console.error(e);
-                showToast("Error resetting week", "error");
-            }
-            document.getElementById('loadingOverlay').style.display = 'none';
-        };
-
         function applySettings() {
             const settings = getCachedSettings();
 
@@ -2538,7 +2487,6 @@
             if (settings.medDur === 'hidden') css += ` .col-days { display: none !important; }`;
 
             if (settings.showName === 'hidden') css += ` #printNameAll { display: none !important; }`;
-            if (settings.showRegNo === 'hidden') css += ` #printRegAll { display: none !important; }`;
             if (settings.showAgeSex === 'hidden') css += ` #printAgeSexAll { display: none !important; }`;
             if (settings.showDate === 'hidden') css += ` #printDateAll { display: none !important; }`;
 
@@ -2689,7 +2637,6 @@
                 <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 20px;" border="1">
                     <thead>
                         <tr style="background-color: #f3f4f6;">
-                            <th style="padding: 10px; text-align: left; border: 1px solid #000;">Reg No</th>
                             <th style="padding: 10px; text-align: left; border: 1px solid #000;">Patient Name</th>
                             <th style="padding: 10px; text-align: center; border: 1px solid #000;">Age / Sex</th>
                             <th style="padding: 10px; text-align: left; border: 1px solid #000;">Date</th>
@@ -2707,11 +2654,9 @@
                     timeStr = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
                     dateStr = d.toLocaleDateString('en-GB');
                 }
-                const displayReg = p.regNo === 'OLD' ? 'OLD' : '#' + (p.regNo || '?');
 
                 html += `
                     <tr>
-                        <td style="padding: 10px; border: 1px solid #000; font-weight: bold;">${displayReg}</td>
                         <td style="padding: 10px; border: 1px solid #000; font-weight: bold;">${p.name}</td>
                         <td style="padding: 10px; border: 1px solid #000; text-align: center;">${p.age}Y / ${p.sex}</td>
                         <td style="padding: 10px; border: 1px solid #000;">${dateStr}</td>
@@ -2787,8 +2732,6 @@
             const safeAddress = escapeLetterHtml(address);
             const safeSubject = escapeLetterHtml(subject);
             const safeBody = escapeLetterHtml(body);
-            const displayReg = currentPatient.regNo === 'OLD' ? 'OLD' : '#' + (currentPatient.regNo ?? '');
-            const safeReg = escapeLetterHtml(displayReg);
             const dateStr = new Date().toLocaleDateString('en-GB');
             const printContainer = document.getElementById('printLetterContainer');
 
@@ -2823,7 +2766,6 @@
                     <strong>Patient Details:</strong><br>
                     <strong>Name:</strong> ${safePatientName}<br>
                     <strong>Age:</strong> ${safePatientAge} &nbsp;&nbsp; <strong>Sex:</strong> ${safePatientSex}<br>
-                    <strong>Registration No:</strong> ${safeReg}
                 </div>
 
                 <div style="white-space: pre-wrap; min-height: 200px;">Respected Doctor,\n\n${safeBody}</div>
@@ -2959,11 +2901,9 @@
                     dateStr = d.toLocaleDateString('en-GB'); // DD/MM/YYYY format
                 }
 
-                const displayReg = p.regNo === 'OLD' ? '<span style="background:#e5e7eb; padding:2px 8px; border-radius:10px; font-size:12px; color:#4b5563;">OLD</span>' : '#' + (p.regNo || '?');
 
                 analyticsHtml += `
                     <tr style="border-bottom: 1px solid #f3f4f6;">
-                        <td style="padding: 12px; font-weight: bold; color: var(--primary);">${displayReg}</td>
                         <td style="padding: 12px; font-weight: bold;">${p.name}</td>
                         <td style="padding: 12px; text-align: center; color: #4b5563;">${p.age}Y / ${p.sex}</td>
                         <td style="padding: 12px; color: #4b5563;">${dateStr}</td>
@@ -3850,7 +3790,6 @@
             const p = allPatients.find(x => x.id === id);
             if (!p) return;
             document.getElementById('editPatId').value = p.id;
-            document.getElementById('editPatRegNo').value = p.regNo || '';
             document.getElementById('editPatName').value = p.name || '';
             document.getElementById('editPatAge').value = p.age || '';
             document.getElementById('editPatSex').value = p.sex || '';
@@ -3863,12 +3802,6 @@
         window.savePatientEdit = async () => {
             const id = document.getElementById('editPatId').value;
 
-            // Get the new Reg No and format it correctly
-            let regNo = document.getElementById('editPatRegNo').value.trim();
-            if (regNo !== 'OLD' && !isNaN(regNo) && regNo !== '') {
-                regNo = parseInt(regNo); // Convert back to a real number for sorting
-            }
-
             const name = document.getElementById('editPatName').value;
             const age = document.getElementById('editPatAge').value;
             const sex = document.getElementById('editPatSex').value;
@@ -3880,7 +3813,7 @@
 
             document.getElementById('loadingOverlay').style.display = 'flex';
             try {
-                await updateDoc(doc(db, "patients", id), { regNo, name, age, sex, phone, address, diagnosis });
+                await updateDoc(doc(db, "patients", id), { name, age, sex, phone, address, diagnosis });
                 closeModal('editPatientModal');
                 showToast("Patient Updated!", "success");
             } catch (e) {
@@ -3918,38 +3851,9 @@
             };
 
             try {
-                if (isOldPatientMode) {
-                    pData.regNo = 'OLD';
-                    addDoc(collection(db, "patients"), pData).catch(e => console.log("Queued Offline"));
-                } else {
-                    let maxReg = 0;
-                    const currentWeek = getCurrentWeekStr(); // e.g., "2026-W18"
+                pData.patientType = isOldPatientMode ? 'old' : 'new';
+                await addDoc(collection(db, "patients"), pData);
 
-                    // 1. WEBSITE LEVEL: Find the highest number ONLY for the current week
-                    allPatients.forEach(p => {
-                        if (p.regNo !== 'OLD' && !isNaN(p.regNo)) {
-                            if (getPatientWeekStr(p) === currentWeek) {
-                                let num = parseInt(p.regNo);
-                                if (num > maxReg) maxReg = num;
-                            }
-                        }
-                    });
-
-                    // If it's Monday morning and maxReg is still 0, newId becomes 1!
-                    let newId = maxReg + 1;
-                    pData.regNo = newId;
-
-                    // 2. DATABASE LEVEL: Save patient
-                    addDoc(collection(db, "patients"), pData).catch(e => console.log("Queued Offline"));
-                    
-                    // Tell the Firebase Database Counter what the current week is. 
-                    // By using setDoc with merge: true, it safely writes the reset to the DB.
-                    setDoc(doc(db, "counters", "patients"), { 
-                        current: newId,
-                        reset_week: currentWeek 
-                    }, { merge: true }).catch(e => console.log("Counter Queued Offline"));
-                }
-                
                 document.getElementById('regForm').reset();
                 showToast(isOldPatientMode ? "Old Patient Registered!" : "New Patient Registered!", "success");
             } catch (e) {
@@ -3988,7 +3892,6 @@
                 let filteredPatients = allPatients.filter(p => {
                     // 1. Text Search Filter
                     const matchSearch = (p.name && p.name.toLowerCase().includes(term)) ||
-                        (p.regNo && String(p.regNo).includes(term)) ||
                         (p.age && String(p.age).includes(term)) ||
                         (p.sex && p.sex.toLowerCase().startsWith(term));
 
@@ -4027,10 +3930,9 @@
                     return true;
                 });
 
-            const getSortNum = (r) => r === 'OLD' ? 0 : (parseInt(r) || 0);
             filteredPatients.sort((a, b) => {
-                if (sortVal === 'newest') return getSortNum(b.regNo) - getSortNum(a.regNo);
-                if (sortVal === 'oldest') return getSortNum(a.regNo) - getSortNum(b.regNo);
+                if (sortVal === 'newest') return getPatientDateObj(b) - getPatientDateObj(a);
+                if (sortVal === 'oldest') return getPatientDateObj(a) - getPatientDateObj(b);
                 if (sortVal === 'name_asc') return (a.name || '').localeCompare(b.name || '');
                 if (sortVal === 'age_asc') return (parseInt(a.age) || 0) - (parseInt(b.age) || 0);
                 if (sortVal === 'gender') return (a.sex || '').localeCompare(b.sex || '');
@@ -4042,11 +3944,11 @@
                 htmlContent += `
         <div class="patient-list-item review-item" onclick="togglePatientDetails(this)">
             <div class="patient-list-header">
-                <div><strong>${p.name}</strong> <small>(${p.regNo === 'OLD' ? 'OLD' : '#' + (p.regNo || '?')} | ${p.age}Y/${p.sex})</small></div>
+                <div><strong>${p.name}</strong> <small>(${p.age}Y/${p.sex})</small></div>
                 <div style="display:flex; gap:5px;">
                     <button class="btn btn-blue btn-sm" onclick="event.stopPropagation(); openEditPatientModal('${p.id}')">Edit</button>
                     <button class="btn btn-yellow btn-sm" onclick="event.stopPropagation(); sendToDoctor('${p.id}')">Send to Doctor</button>
-                    <button class="btn btn-red btn-sm" onclick="event.stopPropagation(); deletePatient('${p.id}', '${p.regNo}')">Delete</button>
+                    <button class="btn btn-red btn-sm" onclick="event.stopPropagation(); deletePatient('${p.id}')">Delete</button>
                 </div>
             </div>
             <div class="patient-details-expanded">
@@ -4066,35 +3968,11 @@
 
         window.sendToDoctor = async (id) => { await updateDoc(doc(db, "patients", id), { status: 'waiting', timestamp: serverTimestamp() }); showToast("Sent to Doctor", "success"); };
 
-        window.deletePatient = async (id, regNo) => {
-            if (!confirm("Are you sure you want to delete this patient? Subsequent patient numbers for this week will shift down.")) return;
+        window.deletePatient = async (id) => {
+            if (!confirm("Are you sure you want to delete this patient?")) return;
             document.getElementById('loadingOverlay').style.display = 'flex';
             try {
-                const patientToDelete = allPatients.find(p => p.id === id);
-                const targetWeek = patientToDelete ? getPatientWeekStr(patientToDelete) : null;
-
                 await deleteDoc(doc(db, "patients", id));
-
-                if (regNo !== 'OLD' && targetWeek) {
-                    const batch = writeBatch(db);
-                    
-                    allPatients.forEach(p => {
-                        if (p.id !== id && p.regNo !== 'OLD' && p.regNo > regNo) {
-                            if (getPatientWeekStr(p) === targetWeek) {
-                                batch.update(doc(db, "patients", p.id), { regNo: p.regNo - 1 });
-                            }
-                        }
-                    });
-
-                    if (targetWeek === getCurrentWeekStr()) {
-                        const counterRef = doc(db, "counters", "patients");
-                        const counterDoc = await getDoc(counterRef);
-                        if (counterDoc.exists()) {
-                            batch.update(counterRef, { current: Math.max(0, counterDoc.data().current - 1) });
-                        }
-                    }
-                    await batch.commit();
-                }
                 showToast("Patient deleted successfully", "success");
             } catch (e) {
                 console.error(e);
@@ -4145,7 +4023,6 @@
 
             const fragment = document.createDocumentFragment();
             waitingQueue.forEach(p => {
-                const displayReg = p.regNo === 'OLD' ? 'OLD' : '#' + (p.regNo || '?');
                 const div = document.createElement('div');
                 div.className = `patient-list-item ${currentPatient && currentPatient.id === p.id ? 'selected' : ''}`;
                 div.style.display = 'flex';
@@ -4170,7 +4047,7 @@
                 content.style.flex = "1";
                 content.style.cursor = "pointer";
                 content.style.fontSize = "0.95em";
-                content.innerHTML = `<strong>${p.name}</strong><br><small style="color:#4b5563;">${displayReg} | ${p.age}Y / ${p.sex}</small>`;
+                content.innerHTML = `<strong>${p.name}</strong><br><small style="color:#4b5563;">${p.age}Y / ${p.sex}</small>`;
                 content.onclick = () => selectPatient(p);
 
                 div.appendChild(content);
@@ -4371,13 +4248,13 @@
                 displayDate = p.regDate || '-';
             }
 
-            if (p.regNo === 'OLD') {
-                document.getElementById('pDetailsDisplay').innerText = `OLD | ${p.age}Y / ${p.sex} | 📞 ${p.phone || '-'} | 📅 First Visit: ${displayDate}`;
+            if (p.patientType === 'old') {
+                document.getElementById('pDetailsDisplay').innerText = `${p.age}Y / ${p.sex} | 📞 ${p.phone || '-'} | 📅 First Visit: ${displayDate}`;
                 document.getElementById('section-personal-docs').style.display = 'none';
                 document.getElementById('section-prov-diag').style.display = 'none';
                 document.getElementById('section-on-exam').style.display = 'none';
             } else {
-                document.getElementById('pDetailsDisplay').innerText = `#${p.regNo || '?'} | ${p.age}Y / ${p.sex} | 📞 ${p.phone || '-'} | 📅 First Visit: ${displayDate}`;
+                document.getElementById('pDetailsDisplay').innerText = `${p.age}Y / ${p.sex} | 📞 ${p.phone || '-'} | 📅 First Visit: ${displayDate}`;
                 document.getElementById('section-personal-docs').style.display = 'block';
                 document.getElementById('section-prov-diag').style.display = 'block';
                 document.getElementById('section-on-exam').style.display = 'block';
@@ -4602,7 +4479,6 @@
                 const hasMeds = drugs.length > 0;
 
                 document.getElementById('printNameAll').innerText = "Name: " + currentPatient.name;
-                document.getElementById('printRegAll').innerText = "Reg No: " + (currentPatient.regNo || '-');
                 document.getElementById('printAgeSexAll').innerText = `Age/Sex: ${currentPatient.age} / ${currentPatient.sex}`;
                 document.getElementById('printDateAll').innerText = "Date: " + record.date;
 
